@@ -292,6 +292,17 @@ class SSRFTest extends PHPUnit\Framework\TestCase {
     }
 
     /**
+     * The bookmarklet has no nonce, so its URL may come from a CSRF: restrict, even when authenticated
+     */
+    public function test_restrict_remote_title_fetch_on_bookmarklet() {
+        $report = $this->run_in_new_process( 'restrict-remote-title-fetch',
+            array( 'YOURLS_PRIVATE' => true, 'YOURLS_TEST_BOOKMARKLET' => true ) );
+
+        $this->assertSame( 'yourls', $report['constants']['YOURLS_USER'] );
+        $this->assertTrue( $report['constants']['YOURLS_TEST_RESTRICT_FETCH'] );
+    }
+
+    /**
      * Redirects are still followed, but with a guard registered on them
      */
     public function test_options_no_local_redirect() {
