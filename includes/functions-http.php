@@ -398,6 +398,10 @@ function yourls_host_is_local(string $host): bool {
  * Public install can be: YOURLS_PRIVATE set to false, or having a public interface on top of a regular private
  * install. Checking constant YOURLS_USER covers both cases at once.
  *
+ * Bookmarklet requests are always restricted, even when authenticated: they are plain GET requests
+ * without a nonce, so the URL may have been chosen by a third party site (CSRF). Bookmarklets send
+ * the page title anyway, so the remote fetch is rarely needed there.
+ *
  * A one-liner plugin disables the filtering entirely (say, public install on a private network):
  *     // Disable the restriction on remote title fetches (allow internal hosts)
  *     yourls_add_filter( 'restrict_remote_title_fetch', 'yourls_return_false' );
@@ -406,7 +410,9 @@ function yourls_host_is_local(string $host): bool {
  * @return bool  true if the fetch destination must be restricted to public addresses
  */
 function yourls_restrict_remote_title_fetch(): bool {
-    return (bool)yourls_apply_filter( 'restrict_remote_title_fetch', !defined( 'YOURLS_USER' ) );
+    $restrict = !defined( 'YOURLS_USER' ) || yourls_did_action( 'bookmarklet' ) > 0;
+
+    return (bool)yourls_apply_filter( 'restrict_remote_title_fetch', $restrict );
 }
 
 /**
