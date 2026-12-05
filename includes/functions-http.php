@@ -254,6 +254,9 @@ function yourls_resolve_host(string $host): array {
 /**
  * Check if an IP address is not a public one (loopback, private, reserved or link-local)
  *
+ * Also covers the non-public ranges that PHP's filter_var() misses, such as shared address
+ * space (100.64.0.0/10), documentation, benchmarking and multicast ranges.
+ *
  * IPv6 addresses that embed an IPv4 one are checked on the IPv4 they wrap, since this is where the
  * traffic ends up. PHP considers all of these public on its own.
  *
@@ -310,6 +313,28 @@ function yourls_ip_is_local(string $ip): bool {
              || substr( $packed, 0, 4 ) === "\x20\x01\x00\x00" ) {
             return true;
         }
+    }
+
+    /* Ranges that PHP considers public but that are not globally reachable, as listed in the IANA
+     * special-purpose address registries. 100.64.0.0/10 is the one that matters: it is used by
+     * carrier-grade NAT, Tailscale networks and some cloud internal networks. The others are not
+     * routed on the internet anyway, so rejecting them costs nothing.
+     */
+    $non_public_ranges = array(
+        '100.64.0.0/10',    // Shared address space (RFC 6598)
+        '192.0.0.0/24',     // IETF protocol assignments (RFC 6890)
+        '192.0.2.0/24',     // TEST-NET-1 (RFC 5737)
+        '198.18.0.0/15',    // Benchmarking (RFC 2544)
+        '198.51.100.0/24',  // TEST-NET-2 (RFC 5737)
+        '203.0.113.0/24',   // TEST-NET-3 (RFC 5737)
+        '224.0.0.0/4',      // Multicast (RFC 5771)
+        '100::/64',         // Discard-only (RFC 6666)
+        '2001:db8::/32',    // Documentation (RFC 3849)
+        'fec0::/10',        // Site-local, deprecated (RFC 3879)
+        'ff00::/8',         // Multicast (RFC 4291)
+    );
+    if( yourls_ip_is_in_ip_list( $ip, $non_public_ranges ) ) {
+        return true;
     }
 
     /* Note that a NAT64 gateway can also use a Network-Specific Prefix, ie any prefix out of the
