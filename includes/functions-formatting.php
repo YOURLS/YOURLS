@@ -670,15 +670,20 @@ function yourls_esc_url( $url, $context = 'display', $protocols = array() ) {
     }
 
     // If there's a protocol, make sure it's OK. Check the decoded URL, so an encoded scheme
-    // (eg "javascript&#58;") cannot bypass the allowed list
-    if( yourls_get_protocol($protocol_url) !== '' ) {
+    // (eg "javascript&#58;") cannot bypass the allowed list. Check it again on the returned URL,
+    // because display escaping can create a scheme (eg from "javascript&amp;#58;")
+    foreach ( array_unique( array( $protocol_url, yourls_decode_url_for_protocol_check( $url ) ) ) as $check_url ) {
+        if( yourls_get_protocol($check_url) === '' ) {
+            continue;
+        }
+
         if ( ! is_array( $protocols ) or ! $protocols ) {
             global $yourls_allowedprotocols;
             $protocols = yourls_apply_filter( 'esc_url_protocols', $yourls_allowedprotocols );
             // Note: $yourls_allowedprotocols is also globally filterable in functions-kses.php/yourls_kses_init()
         }
 
-        if ( !yourls_is_allowed_protocol( $protocol_url, $protocols ) )
+        if ( !yourls_is_allowed_protocol( $check_url, $protocols ) )
             return '';
 
         // I didn't use KSES function kses_bad_protocol() because it doesn't work the way I liked (returns //blah from illegal://blah)
