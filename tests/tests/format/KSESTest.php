@@ -48,6 +48,14 @@ class KSESTest extends PHPUnit\Framework\TestCase {
      * (yourls_esc_html) does not blow up if it runs earlier, eg yourls_die() on a DB
      * connection error before plugins are loaded
      */
+    /**
+     * NUL character references are disarmed, not removed
+     */
+    function test_normalize_entities_disarms_nul_reference() {
+        $this->assertSame('javas&amp;#0;cript:', yourls_kses_normalize_entities('javas&#0;cript:'));
+        $this->assertSame('javas&amp;#x0;cript:', yourls_kses_normalize_entities('javas&#x0;cript:'));
+    }
+
     function test_esc_html_works_before_kses_init() {
         global $yourls_allowedentitynames;
         // Simulate the not-yet-initialized state

@@ -626,8 +626,9 @@ function yourls_kses_named_entities($matches) {
  * @param array $matches preg_replace_callback() matches array
  * @return string Correctly encoded entity
  */
-function yourls_kses_normalize_entities2($matches) {
-    if ( empty($matches[1]) )
+function yourls_kses_normalize_entities2(array $matches): string {
+    // Not using empty(): for &#0; the match is "0", and empty("0") is true in PHP
+    if ( '' === $matches[1] )
         return '';
 
     $i = $matches[1];
@@ -653,8 +654,9 @@ function yourls_kses_normalize_entities2($matches) {
  * @param array $matches preg_replace_callback() matches array
  * @return string Correctly encoded entity
  */
-function yourls_kses_normalize_entities3($matches) {
-    if ( empty($matches[1]) )
+function yourls_kses_normalize_entities3(array $matches): string {
+    // Not empty(): "0" is a match, and &#x0; must be disarmed below, not removed
+    if ( '' === $matches[1] )
         return '';
 
     $hexchars = $matches[1];
