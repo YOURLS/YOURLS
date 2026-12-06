@@ -21,10 +21,9 @@ $clicks = yourls_get_keyword_clicks( $keyword );
 $timestamp = yourls_get_keyword_timestamp( $keyword );
 $title = yourls_get_keyword_title( $keyword );
 
-// Update title if it hasn't been stored yet
+// No stored title: just display the long URL. See #4226
 if( $title == '' ) {
-    $title = yourls_get_remote_title( $longurl );
-    yourls_edit_link_title( $keyword, $title );
+    $title = (string)$longurl;
 }
 
 if ( $longurl === false ) {
