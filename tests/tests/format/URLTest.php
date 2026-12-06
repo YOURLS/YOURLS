@@ -177,6 +177,97 @@ class URLTest extends PHPUnit\Framework\TestCase {
     }
 
     /**
+     * Schemes hidden behind HTML character references or ignored characters
+     */
+    static function list_of_entity_encoded_schemes(): \Iterator
+    {
+        yield 'numeric entity'           => array( 'javascript&#58;alert(1)' );
+        yield 'padded numeric entity'    => array( 'javascript&#058;alert(1)' );
+        yield 'hex entity'               => array( 'javascript&#x3a;alert(1)' );
+        yield 'uppercase hex entity'     => array( 'javascript&#X3A;alert(1)' );
+        yield 'entities in scheme name'  => array( '&#x6a;avascript&#x3a;alert(1)' );
+        yield 'numeric entity in scheme' => array( '&#106;avascript&#58;alert(1)' );
+        yield 'entity in scheme only'    => array( '&#106;avascript:alert(1)' );
+        yield 'padded entity in scheme'  => array( '&#0000106;avascript:alert(1)' );
+        yield 'entity in data scheme'    => array( '&#100;ata:text/html,alert(1)' );
+        yield 'numeric, no semicolon'    => array( 'javascript&#58alert(1)' );
+        yield 'hex, no semicolon'        => array( '&#x6a&#x61vascript:alert(1)' );
+        yield 'tab entity in scheme'     => array( 'java&#x09;script:alert(1)' );
+        yield 'newline entity in scheme' => array( 'java&NewLine;script:alert(1)' );
+        yield 'named colon entity'       => array( 'javascript&colon;alert(1)' );
+        yield 'leading space entity'     => array( '&#32;javascript:alert(1)' );
+        yield 'data scheme'              => array( 'data&#58;text/html,alert(1)' );
+    }
+
+    /**
+     * Entity-encoded schemes are rejected, for storage and for display
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('list_of_entity_encoded_schemes')]
+    function test_entity_encoded_scheme_is_rejected( $url ) {
+        $this->assertSame( '', yourls_sanitize_url( $url ) );
+        $this->assertSame( '', yourls_esc_url( $url ) );
+    }
+
+    /**
+     * Strings without a scheme, which become one after display escaping
+     */
+    static function list_of_schemes_created_by_display_escaping(): \Iterator
+    {
+        yield 'NUL entity in scheme'     => array( 'javas&#0;cript:alert(1)' );
+        yield 'NUL hex entity in scheme' => array( 'javas&#x0;cript:alert(1)' );
+        yield 'escaped numeric entity'   => array( 'javascript&amp;#58;alert(1)' );
+        yield 'escaped hex entity'       => array( 'javascript&amp;#x3a;alert(1)' );
+    }
+
+    /**
+     * Display escaping cannot output a URL with a disallowed scheme: the URL is either
+     * rejected, or its references are disarmed so that a browser sees no scheme
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('list_of_schemes_created_by_display_escaping')]
+    function test_scheme_created_by_display_escaping_is_rejected( $url ) {
+        foreach ( array( yourls_esc_url( $url ), yourls_esc_url( yourls_sanitize_url_safe( $url ) ) ) as $escaped ) {
+            $this->assertSame( '', yourls_get_protocol( yourls_decode_url_for_protocol_check( $escaped ) ) );
+        }
+    }
+
+    /**
+     * NUL references are disarmed, not removed
+     */
+    function test_nul_reference_is_disarmed() {
+        $this->assertSame( 'javas&#038;#0;cript:alert(1)', yourls_esc_url( 'javas&#0;cript:alert(1)' ) );
+        $this->assertSame( 'javas&#038;#x0;cript:alert(1)', yourls_esc_url( 'javas&#x0;cript:alert(1)' ) );
+    }
+
+    /**
+     * A reference escaped twice cannot make a scheme
+     */
+    function test_escaped_reference_in_scheme_is_rejected() {
+        $this->assertSame( '', yourls_esc_url( 'javascript&amp;#58;alert(1)' ) );
+        $this->assertSame( '', yourls_esc_url( 'javascript&amp;#x3a;alert(1)' ) );
+    }
+
+    /**
+     * Character references outside the scheme don't make a valid URL rejected
+     */
+    function test_entity_outside_scheme_is_kept() {
+        $this->assertSame( 'http://example.com/a&#58;b', yourls_sanitize_url( 'http://example.com/a&#58;b' ) );
+        $this->assertSame( 'http://example.com/?a=1&#38;b=2', yourls_sanitize_url( 'http://example.com/?a=1&#38;b=2' ) );
+        $this->assertSame( 'http://example.com/?a=1&#038;b=2', yourls_esc_url( 'http://example.com/?a=1&b=2' ) );
+        $this->assertSame( 'example.com/page&#58;1', yourls_sanitize_url( 'example.com/page&#58;1' ) );
+    }
+
+    /**
+     * Decoding is done once, like a browser does
+     */
+    function test_decode_url_for_protocol_check() {
+        $this->assertSame( 'javascript:alert(1)', yourls_decode_url_for_protocol_check( 'javascript&#58;alert(1)' ) );
+        $this->assertSame( 'javascript:alert(1)', yourls_decode_url_for_protocol_check( 'javascript&#58alert(1)' ) );
+        $this->assertSame( 'javascript:alert(1)', yourls_decode_url_for_protocol_check( ' &#9;java&#x0A;script&colon;alert(1)' ) );
+        $this->assertSame( 'javascript&#58;alert(1)', yourls_decode_url_for_protocol_check( 'javascript&#38;#58;alert(1)' ) );
+        $this->assertSame( 'http://example.com/', yourls_decode_url_for_protocol_check( 'http://example.com/' ) );
+    }
+
+    /**
      * List of URLs with MiXeD CaSe to test. Structure: array( sanitized url, unsanitized url with mixed case )
      */
     static function list_of_mixed_case(): \Iterator
