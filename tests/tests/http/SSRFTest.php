@@ -81,6 +81,24 @@ class SSRFTest extends PHPUnit\Framework\TestCase {
         yield array( '2002:808:808::' );         // 6to4 wrapping a public IPv4, still rejected
         yield array( '2001:0:4136:e378:8000:63bf:3fff:fdd2' );   // Teredo, whole range is rejected
         yield array( '[2001::1]' );
+        // Not globally reachable, but considered public by PHP's filter_var(), see yourls_ip_is_local()
+        yield array( '100.64.0.1' );             // Shared address space: CGNAT, Tailscale
+        yield array( '100.100.100.200' );        // Alibaba Cloud metadata endpoint
+        yield array( '100.127.255.254' );
+        yield array( '::ffff:100.64.0.1' );
+        yield array( '64:ff9b::6464:64c8' );     // NAT64, 100.100.100.200
+        yield array( '192.0.0.192' );            // IETF protocol assignments, Oracle Cloud legacy metadata
+        yield array( '192.0.2.1' );              // TEST-NET-1
+        yield array( '198.18.0.1' );             // Benchmarking
+        yield array( '198.19.255.254' );
+        yield array( '198.51.100.1' );           // TEST-NET-2
+        yield array( '203.0.113.1' );            // TEST-NET-3
+        yield array( '224.0.0.1' );              // Multicast
+        yield array( '239.255.255.250' );
+        yield array( '100::1' );                 // Discard-only
+        yield array( '[2001:db8::1]' );          // Documentation
+        yield array( 'fec0::1' );                // Site-local
+        yield array( 'ff02::1' );                // Multicast
         // No host at all
         yield array( '' );
         yield array( '   ' );
@@ -98,13 +116,18 @@ class SSRFTest extends PHPUnit\Framework\TestCase {
         yield array( '::ffff:8.8.8.8' ); // a public IPv4 stays public once unwrapped
         yield array( '64:ff9b::808:808' );      // NAT64 wrapping a public IPv4: this is what the prefix is for
         yield array( '[64:ff9b::1.1.1.1]' );
-        /* Neighbors of the ranges we reject, to check we don't reject more than we mean to:.
-         * Note that 2001:db8::/32, documentation range right next to Teredo, is deliberately not tested :
-         * PHP had it in its reserved list up to 8.2 and dropped it in 8.3, so we're simply not testing it
-         * rather than checking the PHP version.
-         */
+        // Neighbors of the ranges we reject, to check we don't reject more than we mean to
         yield array( '[2001:4860:4860::8888]' );
         yield array( '2003::1' );
+        yield array( '100.63.255.254' );         // just outside 100.64/10
+        yield array( '100.128.0.1' );
+        yield array( '192.0.1.1' );              // just outside 192.0.0/24
+        yield array( '198.17.255.254' );         // just outside 198.18/15
+        yield array( '198.20.0.1' );
+        yield array( '223.255.255.254' );        // just below multicast
+        yield array( '100:0:0:1::1' );           // just outside 100::/64
+        yield array( '2001:db9::1' );            // just outside 2001:db8::/32
+        yield array( 'fe00::1' );                // just below fec0::/10 and fe80::/10
     }
 
     /**
@@ -289,6 +312,17 @@ class SSRFTest extends PHPUnit\Framework\TestCase {
 
         $this->assertSame( 'yourls', $report['constants']['YOURLS_USER'] );
         $this->assertFalse( $report['constants']['YOURLS_TEST_RESTRICT_FETCH'] );
+    }
+
+    /**
+     * The bookmarklet has no nonce, so its URL may come from a CSRF: restrict, even when authenticated
+     */
+    public function test_restrict_remote_title_fetch_on_bookmarklet() {
+        $report = $this->run_in_new_process( 'restrict-remote-title-fetch',
+            array( 'YOURLS_PRIVATE' => true, 'YOURLS_TEST_BOOKMARKLET' => true ) );
+
+        $this->assertSame( 'yourls', $report['constants']['YOURLS_USER'] );
+        $this->assertTrue( $report['constants']['YOURLS_TEST_RESTRICT_FETCH'] );
     }
 
     /**
