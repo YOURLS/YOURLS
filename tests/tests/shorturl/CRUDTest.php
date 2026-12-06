@@ -97,6 +97,27 @@ class CRUDTest extends PHPUnit\Framework\TestCase {
         $this->assertEquals( 0, $updated_infos['clicks'] );
     }
 
+    public function test_insert_preserves_keyword_with_custom_charset() {
+        $keyword = 'custom ' . rand_str();
+        $url     = 'https://example.com/' . rand_str();
+        $allow_space = static fn( string $charset ): string => $charset . ' ';
+
+        yourls_add_filter( 'get_shorturl_charset', $allow_space );
+        try {
+            $this->assertTrue( yourls_insert_link_in_db( $url, $keyword, rand_str() ) );
+
+            $ydb = yourls_get_db( 'read-test_custom_charset_keyword' );
+            $row = $ydb->fetchObject(
+                'SELECT `keyword` FROM `' . YOURLS_DB_TABLE_URL . '` WHERE `url` = :url',
+                [ 'url' => $url ]
+            );
+            $this->assertIsObject( $row );
+            $this->assertSame( $keyword, $row->keyword );
+        } finally {
+            yourls_remove_filter( 'get_shorturl_charset', $allow_space );
+        }
+    }
+
     #[\PHPUnit\Framework\Attributes\DataProvider('modeProvider')]
     public function test_edit_title( bool $allow_duplicates ) {
         $this->set_duplicate_mode( $allow_duplicates );
