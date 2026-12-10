@@ -24,13 +24,8 @@ if ( !yourls_upgrade_is_needed() ) {
             - update version & db_version in options, this is all done!
     */
 
-    // From what are we upgrading?
-    if ( isset( $_GET['oldver'] ) && isset( $_GET['oldsql'] ) ) {
-        $oldver = yourls_sanitize_version($_GET['oldver']);
-        $oldsql = intval($_GET['oldsql']);
-    } else {
-        list( $oldver, $oldsql ) = yourls_get_current_version_from_sql();
-    }
+    // From what are we upgrading? Always read from the DB, never from the request
+    list( $oldver, $oldsql ) = yourls_get_current_version_from_sql();
 
     // To what are we upgrading ?
     $newver = YOURLS_VERSION;
@@ -41,6 +36,11 @@ if ( !yourls_upgrade_is_needed() ) {
 
     // Let's go
     $step = ( isset( $_GET['step'] ) ? intval( $_GET['step'] ) : 0 );
+
+    // Steps that modify the DB require a valid nonce
+    if ( $step > 0 ) {
+        yourls_verify_nonce( 'upgrade', $_REQUEST['nonce'] ?? '' );
+    }
     switch( $step ) {
 
         default:
@@ -56,10 +56,7 @@ if ( !yourls_upgrade_is_needed() ) {
             echo "
             <form action='upgrade.php?' method='get'>
             <input type='hidden' name='step' value='1' />
-            <input type='hidden' name='oldver' value='$oldver' />
-            <input type='hidden' name='newver' value='$newver' />
-            <input type='hidden' name='oldsql' value='$oldsql' />
-            <input type='hidden' name='newsql' value='$newsql' />
+            " . yourls_nonce_field( 'upgrade', 'nonce', false, false ) . "
             <input type='submit' class='primary' value='" . yourls_esc_attr__( 'Upgrade' ) . "' />
             </form>";
 
