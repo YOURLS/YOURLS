@@ -137,8 +137,33 @@ function yourls_update_next_decimal( $int = 0 ) {
  * @param array $array
  * @return string
  */
-function yourls_xml_encode( $array ) {
-    return (\Spatie\ArrayToXml\ArrayToXml::convert($array, '', true, 'UTF-8'));
+function yourls_xml_encode(array $array): string {
+    return (\Spatie\ArrayToXml\ArrayToXml::convert(yourls_xml_remove_reserved_keys($array), '', true, 'UTF-8'));
+}
+
+/**
+ * Recursively remove array keys that ArrayToXml reads as directives instead of data.
+ *
+ * Keys starting with '_' or '@' (eg '_attributes', '_mixed', '_cdata', '_comment', '__custom:')
+ * make ArrayToXml add attributes, comments or raw XML. They must never come from
+ * user input, so they are removed from any array before XML encoding.
+ *
+ * @since 1.10.7
+ * @param array $array  Array to clean
+ * @return array        Array without reserved keys
+ */
+function yourls_xml_remove_reserved_keys(array $array): array {
+    foreach( $array as $key => $value ) {
+        if( is_string( $key ) && ( str_starts_with( $key, '_' ) || str_starts_with( $key, '@' ) ) ) {
+            unset( $array[ $key ] );
+            continue;
+        }
+        if( is_array( $value ) ) {
+            $array[ $key ] = yourls_xml_remove_reserved_keys( $value );
+        }
+    }
+
+    return $array;
 }
 
 /**

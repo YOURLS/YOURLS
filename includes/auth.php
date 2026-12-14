@@ -8,8 +8,8 @@ if( $auth !== true ) {
 
     // API mode,
     if ( yourls_is_API() ) {
-        $format = ( isset($_REQUEST['format']) ? $_REQUEST['format'] : 'xml' );
-        $callback = ( isset($_REQUEST['callback']) ? $_REQUEST['callback'] : '' );
+        $format = ( isset($_REQUEST['format']) && is_string($_REQUEST['format']) ? $_REQUEST['format'] : 'xml' );
+        $callback = ( isset($_REQUEST['callback']) && is_string($_REQUEST['callback']) ? $_REQUEST['callback'] : '' );
         yourls_api_output( $format, array(
             'simple' => $auth,
             'message' => $auth,
