@@ -41,12 +41,12 @@ if ( false === $return ) {
     );
 }
 
-if( isset( $_REQUEST['callback'] ) )
+if( isset( $_REQUEST['callback'] ) && is_string( $_REQUEST['callback'] ) )
     $return['callback'] = $_REQUEST['callback'];
-elseif ( isset( $_REQUEST['jsonp'] ) )
+elseif ( isset( $_REQUEST['jsonp'] ) && is_string( $_REQUEST['jsonp'] ) )
     $return['callback'] = $_REQUEST['jsonp'];
 
-$format = ( isset( $_REQUEST['format'] ) ? $_REQUEST['format'] : 'xml' );
+$format = ( isset( $_REQUEST['format'] ) && is_string( $_REQUEST['format'] ) ? $_REQUEST['format'] : 'xml' );
 
 yourls_api_output( $format, $return );
 

@@ -98,7 +98,7 @@ function yourls_api_action_version() {
  * @param  bool   $echo          Optional, default true: Whether the output should be outputted or just returned
  * @return string                API output, as an XML / JSON / JSONP / raw text string
  */
-function yourls_api_output( $mode, $output, $send_headers = true, $echo = true ) {
+function yourls_api_output(string $mode, array $output, bool $send_headers = true, bool $echo = true): string {
     if( isset( $output['simple'] ) ) {
         $simple = $output['simple'];
         unset( $output['simple'] );
@@ -124,7 +124,10 @@ function yourls_api_output( $mode, $output, $send_headers = true, $echo = true )
             if( $send_headers )
                 yourls_content_type_header( 'application/javascript' );
 
-            $callback = isset( $output['callback'] ) ? yourls_validate_jsonp_callback($output['callback'] ) : '';
+            $callback = '';
+            if( isset( $output['callback'] ) ) {
+                $callback = is_string( $output['callback'] ) ? yourls_validate_jsonp_callback( $output['callback'] ) : false;
+            }
             if( $callback === false ) {
                 yourls_status_header( 400 );
                 $result = json_encode( ['errorCode' => '400', 'error' => 'Invalid callback parameter'] );
@@ -138,13 +141,15 @@ function yourls_api_output( $mode, $output, $send_headers = true, $echo = true )
             if( $send_headers )
                 yourls_content_type_header( 'application/json' );
 
-            $result = json_encode( $output );
+            $result = (string) json_encode( $output );
             break;
 
         case 'xml':
             if( $send_headers )
                 yourls_content_type_header( 'application/xml' );
 
+            // A callback is only meaningful in JSONP
+            unset( $output['callback'] );
             $result = yourls_xml_encode( $output );
             break;
 
@@ -153,7 +158,7 @@ function yourls_api_output( $mode, $output, $send_headers = true, $echo = true )
             if( $send_headers )
                 yourls_content_type_header( 'text/plain' );
 
-            $result = isset( $simple ) ? $simple : '';
+            $result = isset( $simple ) && is_scalar( $simple ) ? (string) $simple : '';
             break;
     }
 
