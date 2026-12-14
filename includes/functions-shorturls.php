@@ -286,7 +286,7 @@ function yourls_delete_link_by_keyword( $keyword ) {
  */
 function yourls_insert_link_in_db($url, $keyword, $title = '' ) {
     $url       = yourls_sanitize_url($url);
-    $keyword   = yourls_sanitize_keyword($keyword);
+    $keyword   = yourls_sanitize_keyword($keyword, true);
     $title     = yourls_sanitize_title($title);
     $timestamp = date('Y-m-d H:i:s');
     $ip        = yourls_get_IP();
