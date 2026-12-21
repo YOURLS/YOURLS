@@ -42,6 +42,8 @@ class ReferrerTest extends PHPUnit\Framework\TestCase {
         yield 'padded numeric entity' => ['&#0000106;avascript:alert(1)'];
         yield 'hex entity'            => ['&#x6A;avascript:alert(1)'];
         yield 'data scheme'           => ['&#100;ata:text/html,alert(1)'];
+        yield 'CR entity in scheme'   => ['java&#13;script:alert(document.domain)//'];
+        yield 'CR hex entity'         => ['java&#x0D;script:alert(document.domain)//'];
     }
 
     /**

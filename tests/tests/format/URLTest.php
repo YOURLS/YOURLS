@@ -197,6 +197,15 @@ class URLTest extends PHPUnit\Framework\TestCase {
         yield 'named colon entity'       => array( 'javascript&colon;alert(1)' );
         yield 'leading space entity'     => array( '&#32;javascript:alert(1)' );
         yield 'data scheme'              => array( 'data&#58;text/html,alert(1)' );
+        yield 'CR entity in scheme'      => array( 'java&#13;script:alert(1)' );
+        yield 'padded CR entity'         => array( 'java&#0000013;script:alert(1)' );
+        yield 'CR hex entity in scheme'  => array( 'java&#x0D;script:alert(1)' );
+        yield 'lowercase CR hex entity'  => array( 'java&#xd;script:alert(1)' );
+        yield 'leading CR entity'        => array( '&#13;javascript:alert(1)' );
+        yield 'leading C0 entity'        => array( '&#1;javascript:alert(1)' );
+        yield 'leading C0 hex entity'    => array( '&#x1F;javascript:alert(1)' );
+        yield 'VT entity in scheme'      => array( 'java&#11;script:alert(1)' );
+        yield 'DEL entity in scheme'     => array( 'java&#127;script:alert(1)' );
     }
 
     /**
@@ -217,6 +226,8 @@ class URLTest extends PHPUnit\Framework\TestCase {
         yield 'NUL hex entity in scheme' => array( 'javas&#x0;cript:alert(1)' );
         yield 'escaped numeric entity'   => array( 'javascript&amp;#58;alert(1)' );
         yield 'escaped hex entity'       => array( 'javascript&amp;#x3a;alert(1)' );
+        yield 'C1 entity in scheme'      => array( 'java&#128;script:alert(1)' );
+        yield 'C1 hex entity in scheme'  => array( 'java&#x9D;script:alert(1)' );
     }
 
     /**
@@ -265,6 +276,60 @@ class URLTest extends PHPUnit\Framework\TestCase {
         $this->assertSame( 'javascript:alert(1)', yourls_decode_url_for_protocol_check( ' &#9;java&#x0A;script&colon;alert(1)' ) );
         $this->assertSame( 'javascript&#58;alert(1)', yourls_decode_url_for_protocol_check( 'javascript&#38;#58;alert(1)' ) );
         $this->assertSame( 'http://example.com/', yourls_decode_url_for_protocol_check( 'http://example.com/' ) );
+        $this->assertSame( 'javascript:alert(1)', yourls_decode_url_for_protocol_check( 'java&#13;script:alert(1)' ) );
+        $this->assertSame( 'javascript:alert(1)', yourls_decode_url_for_protocol_check( '&#x1;java&#x0d;script:alert(1)' ) );
+    }
+
+    /**
+     * Numeric references are decoded as a browser does
+     */
+    static function list_of_numeric_references(): \Iterator
+    {
+        // NUL
+        yield 'NUL'                          => array( '#0', "\u{FFFD}" );
+        yield 'NUL hex'                      => array( '#x0', "\u{FFFD}" );
+        yield 'NUL, zeros only'              => array( '#0000', "\u{FFFD}" );
+        // C0 controls, space, delete
+        yield 'C0 control'                   => array( '#1', "\x01" );
+        yield 'carriage return'              => array( '#13', "\r" );
+        yield 'carriage return hex'          => array( '#x0D', "\r" );
+        yield 'last C0 control'              => array( '#x1F', "\x1F" );
+        yield 'space'                        => array( '#32', ' ' );
+        yield 'delete'                       => array( '#127', "\x7F" );
+        yield 'delete hex'                   => array( '#x7F', "\x7F" );
+        // ASCII
+        yield 'decimal'                      => array( '#58', ':' );
+        yield 'padded decimal'               => array( '#0000058', ':' );
+        yield 'hex'                          => array( '#x3a', ':' );
+        yield 'uppercase hex'                => array( '#X3A', ':' );
+        yield 'long zero padding'            => array( '#00000000000058', ':' );
+        // C1 controls: returned as is, not remapped to Windows-1252 like a browser does
+        yield 'first C1 control'             => array( '#128', "\u{80}" );
+        yield 'C1 undefined in Windows-1252' => array( '#x81', "\u{81}" );
+        yield 'last C1 control'              => array( '#x9F', "\u{9F}" );
+        // Multibyte
+        yield 'multibyte'                    => array( '#x20AC', "\u{20AC}" );
+        // Surrogates and their bounds
+        yield 'last before surrogates'       => array( '#xD7FF', "\u{D7FF}" );
+        yield 'first surrogate'              => array( '#xD800', "\u{FFFD}" );
+        yield 'last surrogate'               => array( '#xDFFF', "\u{FFFD}" );
+        yield 'first after surrogates'       => array( '#xE000', "\u{E000}" );
+        // Last code point and beyond
+        yield 'last code point'              => array( '#x10FFFF', "\u{10FFFF}" );
+        yield 'last code point, decimal'     => array( '#1114111', "\u{10FFFF}" );
+        yield 'last code point, padded'      => array( '#x0010FFFF', "\u{10FFFF}" );
+        yield 'out of range'                 => array( '#x110000', "\u{FFFD}" );
+        yield 'out of range, decimal'        => array( '#1114112', "\u{FFFD}" );
+        // Length limit
+        yield '8 digits, out of range'       => array( '#99999999', "\u{FFFD}" );
+        yield '8 hex digits, out of range'   => array( '#xFFFFFFFF', "\u{FFFD}" );
+        yield '9 digits'                     => array( '#999999999', "\u{FFFD}" );
+        yield 'very long'                    => array( '#99999999999999999999', "\u{FFFD}" );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('list_of_numeric_references')]
+    function test_decode_numeric_reference_for_protocol_check( $ref, $expected ) {
+        $this->assertSame( $expected, yourls_decode_numeric_reference_for_protocol_check( $ref ) );
     }
 
     /**

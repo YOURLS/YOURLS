@@ -708,13 +708,55 @@ function yourls_decode_url_for_protocol_check(string $url): string {
     $url = preg_replace_callback(
         '/&(#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z][a-zA-Z0-9]*);?/',
         function (array $matches): string {
-            return html_entity_decode('&' . $matches[1] . ';', ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $ref = $matches[1];
+            if ($ref[0] !== '#') {
+                return html_entity_decode('&' . $ref . ';', ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            }
+            // Numeric reference: decode it ourselves, because html_entity_decode() leaves control
+            // characters such as "&#13;" undecoded, while a browser decodes them
+            return yourls_decode_numeric_reference_for_protocol_check($ref);
         },
         $url
     );
 
     // Remove control characters (\x00 NUL, \x09 tab, \x0A line feed, ...) and \x7F delete
     return preg_replace('/[\x00-\x20\x7F]/', '', $url);
+}
+
+/**
+ * Decode a numeric character reference as a browser does, for a URL scheme check
+ *
+ * HTML lets you write a character with its number: "&#58;" or "&#x3A;" is ":", "&#13;" is a
+ * carriage return. This function does the same as a browser: it reads the number (decimal,
+ * or hexadecimal after "x") and returns the matching character.
+ *
+ * Some numbers don't stand for a real character: 0, numbers too big for Unicode (above
+ * 0x10FFFF), and the range 0xD800 to 0xDFFF, reserved by Unicode (surrogates). A browser
+ * shows these as the replacement character U+FFFD (the weirdo �), and so does this function.
+ *
+ * Numbers 0x80 to 0x9F are returned as is, while a browser turns them into other characters
+ * (eg "&#128;" into "€"). This doesn't matter here: this function is only used to read a URL
+ * scheme, and none of these characters can be part of it since they're not ASCII
+ *
+ * @since 1.10.7
+ * @param string $ref Reference without "&" and ";", eg "#13" or "#x0D"
+ * @return string Decoded character, UTF-8 encoded
+ */
+function yourls_decode_numeric_reference_for_protocol_check(string $ref): string {
+    $is_hex = ($ref[1] === 'x' || $ref[1] === 'X');
+    $digits = ltrim(substr($ref, $is_hex ? 2 : 1), '0');
+
+    // Long values are out of range anyway, and would overflow an int
+    if (strlen($digits) > 8) {
+        return "\u{FFFD}";
+    }
+
+    $code = $is_hex ? (int) hexdec($digits) : (int) $digits;
+    if ($code === 0 || $code > 0x10FFFF || ($code >= 0xD800 && $code <= 0xDFFF)) {
+        return "\u{FFFD}";
+    }
+
+    return mb_chr($code, 'UTF-8');
 }
 
 /**
