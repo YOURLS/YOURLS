@@ -167,6 +167,8 @@ class URLTest extends PHPUnit\Framework\TestCase {
         $this->assertEquals( 'example.php', yourls_sanitize_url( 'example.php' ) );
         $this->assertEquals( '', yourls_sanitize_url( 'htttp://example.com' ) );
         $this->assertEquals( 'mailto:ozh@ozh.org', yourls_sanitize_url( 'mailto:ozh@ozh.org' ) );
+        $this->assertEquals( 'bitcoin:15p1o8vnWqNkJBJGgwafNgR1GCCd6EGtQR?amount=1', yourls_sanitize_url( 'bitcoin:15p1o8vnWqNkJBJGgwafNgR1GCCd6EGtQR?amount=1' ) );
+        $this->assertEquals( 'nano:nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3?amount=1000000000000000000000000000000', yourls_sanitize_url( 'nano:nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3?amount=1000000000000000000000000000000' ) );
         // play with allowed protocols
         $this->assertEquals( '', yourls_sanitize_url( 'nasty://example.com/' ) );
         $this->assertEquals( 'nasty://example.com/', yourls_sanitize_url( 'nasty://example.com/', array('nasty://') ) );

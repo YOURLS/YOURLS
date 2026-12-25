@@ -549,6 +549,7 @@ function yourls_kses_allowed_protocols() {
         // Misc
         'steam:', 'steam://',
         'bitcoin:',
+        'nano:', // Nano (XNO) payment URIs, e.g. nano:nano_3t6k...?amount=...
         'ldap://', 'ldaps://',
 
         // Purposedly removed for security
