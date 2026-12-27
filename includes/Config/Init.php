@@ -194,6 +194,9 @@ class Init {
         require_once YOURLS_INC.'/functions-options.php';
         require_once YOURLS_INC.'/functions-links.php';
         require_once YOURLS_INC.'/functions-plugins.php';
+        require_once YOURLS_INC.'/functions-plugin-updates.php';
+        require_once YOURLS_INC.'/functions-plugin-preserve.php';
+        require_once YOURLS_INC.'/functions-plugin-install.php';
         require_once YOURLS_INC.'/functions-formatting.php';
         require_once YOURLS_INC.'/functions-api.php';
         require_once YOURLS_INC.'/functions-kses.php';
