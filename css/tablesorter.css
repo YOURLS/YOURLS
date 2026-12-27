@@ -106,6 +106,10 @@ table.tblSorter tfoot tr {
 .navigation .nav_prev:before, .navigation .nav_next:after {
 	content:"...";
 }
+#plugin_pagination_wrap .navigation .nav_prev:before,
+#plugin_pagination_wrap .navigation .nav_next:after {
+	content: none;
+}
 .navigation .nav_link a:hover {
 	border:1px solid #BCD9E8;
 	background:#BCD9E8;
