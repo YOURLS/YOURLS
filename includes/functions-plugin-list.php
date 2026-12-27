@@ -48,9 +48,6 @@ function yourls_plugin_list_request_value( string $key, $default = '' ) {
  */
 function yourls_plugin_list_allowed_shows(): array {
     $shows = array( 'all', 'active', 'inactive' );
-    if ( function_exists( 'yourls_plugin_updates_get' ) ) {
-        $shows[] = 'updates';
-    }
     $shows = yourls_apply_filter( 'plugin_list_allowed_shows', $shows );
     return is_array( $shows ) ? $shows : array( 'all', 'active', 'inactive' );
 }
@@ -177,15 +174,6 @@ function yourls_plugin_list_matches( string $file, array $plugin, array $params 
     }
     if ( $show === 'inactive' && $active ) {
         return false;
-    }
-    if ( $show === 'updates' ) {
-        if ( !function_exists( 'yourls_plugin_updates_get' ) ) {
-            return false;
-        }
-        $update = yourls_plugin_updates_get( $file, $plugin );
-        if ( !isset( $update['status'] ) || $update['status'] !== 'update_available' ) {
-            return false;
-        }
     }
 
     $search = isset( $params['search'] ) ? trim( (string) $params['search'] ) : '';
@@ -326,9 +314,6 @@ function yourls_plugin_list_filters_html( array $params, array $counts ): void {
             <option value="all"<?php echo $params['show'] === 'all' ? ' selected="selected"' : ''; ?>><?php echo yourls_esc_html( sprintf( yourls__( 'All (%s)' ), (int) $counts['all'] ) ); ?></option>
             <option value="active"<?php echo $params['show'] === 'active' ? ' selected="selected"' : ''; ?>><?php echo yourls_esc_html( sprintf( yourls__( 'Active (%s)' ), (int) $counts['active'] ) ); ?></option>
             <option value="inactive"<?php echo $params['show'] === 'inactive' ? ' selected="selected"' : ''; ?>><?php echo yourls_esc_html( sprintf( yourls__( 'Inactive (%s)' ), (int) $counts['inactive'] ) ); ?></option>
-            <?php if ( in_array( 'updates', yourls_plugin_list_allowed_shows(), true ) ) : ?>
-            <option value="updates"<?php echo $params['show'] === 'updates' ? ' selected="selected"' : ''; ?>><?php yourls_e( 'Updates' ); ?></option>
-            <?php endif; ?>
         </select>
         <?php if ( (int) $params['perpage'] !== yourls_plugin_list_default_per_page() ) : ?>
         <input type="hidden" name="perpage" value="<?php echo (int) $params['perpage']; ?>" />
