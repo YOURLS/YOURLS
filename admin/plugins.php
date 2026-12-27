@@ -298,7 +298,7 @@ yourls_html_menu();
         }
 
         $latest_html = yourls_esc_html( $latest_label );
-        if( $update['source'] !== '' && yourls_plugin_update_url_is_safe( $update['source'] ) ) {
+        if( $update['source'] !== '' && yourls_plugin_update_url_has_safe_shape( $update['source'] ) ) {
             $latest_html = '<a href="' . yourls_esc_url( $update['source'] ) . '">' . $latest_html . '</a>';
         }
 

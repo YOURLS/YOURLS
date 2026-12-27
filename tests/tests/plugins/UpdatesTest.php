@@ -72,6 +72,10 @@ class UpdatesTest extends PHPUnit\Framework\TestCase {
     public function test_local_update_url_is_unsafe() {
         $this->assertFalse( yourls_plugin_update_url_is_safe( 'http://127.0.0.1/plugin.json' ) );
         $this->assertFalse( yourls_plugin_update_url_is_safe( 'file:///etc/passwd' ) );
+        $this->assertTrue( yourls_plugin_update_url_has_safe_shape( 'https://codeload.github.com/YOURLS/timezones/zip/HEAD' ) );
+        $this->assertFalse( yourls_plugin_update_url_has_safe_shape( 'http://127.0.0.1/plugin.json' ) );
+        $this->assertFalse( yourls_plugin_update_url_has_safe_shape( 'http://localhost/plugin.zip' ) );
+        $this->assertFalse( yourls_plugin_update_url_has_safe_shape( 'file:///etc/passwd' ) );
     }
 
     /**

@@ -46,6 +46,9 @@ function yourls_plugin_update_header_value( string $plugin, string $field ): str
 /**
  * Candidate package URLs for a plugin update.
  *
+ * Confirm screens only need the candidate list. DNS and download checks run
+ * later, after the administrator confirms the update.
+ *
  * @since 1.10.7
  * @param string $plugin Plugin folder
  * @param array  $update Cached update row
@@ -55,12 +58,12 @@ function yourls_plugin_update_package_urls( string $plugin, array $update ): arr
     $urls   = array();
     $latest = isset( $update['latest'] ) ? (string) $update['latest'] : '';
     $cached = isset( $update['package'] ) ? trim( (string) $update['package'] ) : '';
-    if ( $cached !== '' && yourls_plugin_update_url_is_safe( $cached ) ) {
+    if ( $cached !== '' && yourls_plugin_update_url_has_safe_shape( $cached ) ) {
         $urls[] = $cached;
     }
 
     $package_header = yourls_plugin_update_header_value( $plugin, 'Update Package' );
-    if ( $package_header !== '' && yourls_plugin_update_url_is_safe( $package_header ) ) {
+    if ( $package_header !== '' && yourls_plugin_update_url_has_safe_shape( $package_header ) ) {
         $urls[] = $package_header;
     }
 
@@ -79,7 +82,7 @@ function yourls_plugin_update_package_urls( string $plugin, array $update ): arr
 
     $safe = array();
     foreach ( $urls as $url ) {
-        if ( yourls_plugin_update_url_is_safe( $url ) && !in_array( $url, $safe, true ) ) {
+        if ( yourls_plugin_update_url_has_safe_shape( $url ) && !in_array( $url, $safe, true ) ) {
             $safe[] = $url;
         }
     }

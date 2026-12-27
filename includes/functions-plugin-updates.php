@@ -334,13 +334,17 @@ function yourls_plugin_update_names_match( string $left, string $right ): bool {
 }
 
 /**
- * Whether a URL is safe to request for an update check.
+ * Whether a URL looks like a public HTTP(S) update URL.
+ *
+ * This checks scheme, host shape, and local IP literals only. It does not
+ * resolve DNS, so confirm screens and plugin lists stay fast. Actual remote
+ * requests still use yourls_plugin_update_url_is_safe().
  *
  * @since 1.10.7
  * @param string $url URL to test
  * @return bool
  */
-function yourls_plugin_update_url_is_safe( string $url ): bool {
+function yourls_plugin_update_url_has_safe_shape( string $url ): bool {
     $url = yourls_sanitize_url( $url );
     if ( $url === '' ) {
         return false;
@@ -356,11 +360,44 @@ function yourls_plugin_update_url_is_safe( string $url ): bool {
         return false;
     }
 
-    if ( function_exists( 'yourls_host_is_local' ) && yourls_host_is_local( (string) $parts['host'] ) ) {
+    $host = strtolower( trim( (string) $parts['host'], '[]' ) );
+    if ( $host === '' || $host === 'localhost' || substr( $host, -6 ) === '.local' || substr( $host, -10 ) === '.localhost' ) {
+        return false;
+    }
+
+    if ( filter_var( $host, FILTER_VALIDATE_IP ) !== false && function_exists( 'yourls_ip_is_local' ) && yourls_ip_is_local( $host ) ) {
         return false;
     }
 
     return true;
+}
+
+/**
+ * Whether a URL is safe to request for an update check.
+ *
+ * DNS results are cached for the current request so repeated checks of the
+ * same host do not wait on the resolver again.
+ *
+ * @since 1.10.7
+ * @param string $url URL to test
+ * @return bool
+ */
+function yourls_plugin_update_url_is_safe( string $url ): bool {
+    static $host_is_local = array();
+
+    if ( !yourls_plugin_update_url_has_safe_shape( $url ) ) {
+        return false;
+    }
+
+    $parts = parse_url( yourls_sanitize_url( $url ) );
+    $host  = isset( $parts['host'] ) ? (string) $parts['host'] : '';
+    $key   = strtolower( $host );
+
+    if ( !array_key_exists( $key, $host_is_local ) ) {
+        $host_is_local[ $key ] = function_exists( 'yourls_host_is_local' ) && yourls_host_is_local( $host );
+    }
+
+    return !$host_is_local[ $key ];
 }
 
 /**
