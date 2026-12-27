@@ -9,6 +9,8 @@ if( isset( $_GET['page'] ) && !empty( $_GET['page'] ) ) {
     die();
 }
 
+$list_params = yourls_plugin_list_params();
+
 // Handle activation/deactivation of plugins
 if( isset( $_GET['action'] ) ) {
 
@@ -23,7 +25,7 @@ if( isset( $_GET['action'] ) ) {
             case 'activate':
                 $result = yourls_activate_plugin( $_GET['plugin'].'/plugin.php' );
                 if( $result === true ) {
-                    yourls_redirect(yourls_admin_url('plugins.php?success=activated'), 302);
+                    yourls_redirect( yourls_plugin_list_url( $list_params, array( 'success' => 'activated' ) ), 302 );
                     exit();
                 }
                 break;
@@ -31,7 +33,7 @@ if( isset( $_GET['action'] ) ) {
             case 'deactivate':
                 $result = yourls_deactivate_plugin( $_GET['plugin'].'/plugin.php' );
                 if( $result === true ) {
-                    yourls_redirect(yourls_admin_url('plugins.php?success=deactivated'), 302);
+                    yourls_redirect( yourls_plugin_list_url( $list_params, array( 'success' => 'deactivated' ) ), 302 );
                     exit();
                 }
                 break;
@@ -57,6 +59,10 @@ if( isset( $_GET['success'] ) && ( ( $_GET['success'] == 'activated' ) OR ( $_GE
     yourls_add_notice( $message );
 }
 
+if( !empty( $list_params['paged_invalid'] ) ) {
+    yourls_add_notice( yourls__( 'That page number is not valid. Showing the first page instead.' ) );
+}
+
 yourls_html_head( 'plugins', yourls__( 'Manage Plugins' ) );
 yourls_html_logo();
 yourls_html_menu();
@@ -72,9 +78,16 @@ yourls_html_menu();
     $count = count( $plugins );
     $plugins_count = sprintf( yourls_n( '%s plugin', '%s plugins', $count ), $count );
     $count_active = yourls_has_active_plugins();
+    $list_counts = yourls_plugin_list_counts( $plugins );
+    $filtered_plugins = yourls_plugin_list_filter( $plugins, $list_params );
+    $paged_list = yourls_plugin_list_paginate( $filtered_plugins, $list_params );
+    $list_params = $paged_list['params'];
+    $page_plugins = $paged_list['plugins'];
     ?>
 
     <p id="plugin_summary"><?php /* //translators: "you have '3 plugins' installed and '1' activated" */ yourls_se( 'You currently have <strong>%1$s</strong> installed, and <strong>%2$s</strong> activated', $plugins_count, $count_active ); ?></p>
+
+    <?php yourls_plugin_list_filters_html( $list_params, $list_counts ); ?>
 
     <table id="main_table" class="tblSorter" cellpadding="0" cellspacing="1">
     <thead>
@@ -91,7 +104,7 @@ yourls_html_menu();
 
     $nonce = yourls_create_nonce( 'manage_plugins' );
 
-    foreach( $plugins as $file=>$plugin ) {
+    foreach( $page_plugins as $file=>$plugin ) {
 
         // default fields to read from the plugin header
         $fields = array(
@@ -121,32 +134,44 @@ yourls_html_menu();
 
         if( yourls_is_active_plugin( $file ) ) {
             $class = 'active';
-            $action_url = yourls_nonce_url( 'manage_plugins', yourls_add_query_arg( array('action' => 'deactivate', 'plugin' => $plugindir ), yourls_admin_url('plugins.php') ) );
+            $action_url = yourls_nonce_url( 'manage_plugins', yourls_plugin_list_url( $list_params, array( 'action' => 'deactivate', 'plugin' => $plugindir ) ) );
             $action_anchor = yourls__( 'Deactivate' );
         } else {
             $class = 'inactive';
-            $action_url = yourls_nonce_url( 'manage_plugins', yourls_add_query_arg( array('action' => 'activate', 'plugin' => $plugindir ), yourls_admin_url('plugins.php') ) );
+            $action_url = yourls_nonce_url( 'manage_plugins', yourls_plugin_list_url( $list_params, array( 'action' => 'activate', 'plugin' => $plugindir ) ) );
             $action_anchor = yourls__( 'Activate' );
         }
+
+        $desc_html = yourls_esc_html( $data['desc'] );
 
         // Other "Fields: Value" in the header? Get them too
         if( $plugin ) {
             foreach( $plugin as $extra_field=>$extra_value ) {
-                $data['desc'] .= "<br/>\n<em>$extra_field</em>: $extra_value";
+                $desc_html .= "<br/>\n<em>" . yourls_esc_html( $extra_field ) . "</em>: " . yourls_esc_html( $extra_value );
                 unset( $plugin[$extra_value] );
             }
         }
 
-        $data['desc'] .= '<br/><small>' . yourls_s( 'plugin file location: %s', $file) . '</small>';
+        $desc_html .= '<br/><small>' . yourls_esc_html( yourls_s( 'plugin file location: %s', $file) ) . '</small>';
 
         printf( "<tr class='plugin %s'><td class='plugin_name'><a href='%s'>%s</a></td><td class='plugin_version'>%s</td><td class='plugin_desc'>%s</td><td class='plugin_author'><a href='%s'>%s</a></td><td class='plugin_actions actions'><a href='%s'>%s</a></td></tr>",
-            $class, $data['uri'], $data['name'], $data['version'], $data['desc'], $data['author_uri'], $data['author'], $action_url, $action_anchor
+            yourls_esc_attr( $class ),
+            yourls_esc_url( $data['uri'] ),
+            yourls_esc_html( $data['name'] ),
+            yourls_esc_html( $data['version'] ),
+            $desc_html,
+            yourls_esc_url( $data['author_uri'] ),
+            yourls_esc_html( $data['author'] ),
+            yourls_esc_url( $action_url ),
+            yourls_esc_html( $action_anchor )
             );
 
     }
     ?>
     </tbody>
     </table>
+
+    <?php yourls_plugin_list_pagination_html( $list_params, (int) $paged_list['total_pages'], (int) $paged_list['from'], (int) $paged_list['to'], (int) $paged_list['total'] ); ?>
 
     <script type="text/javascript">
     yourls_defaultsort = 0;
@@ -156,9 +181,27 @@ yourls_html_menu();
     $('#toggle_plugins').css({'background':'transparent url("../images/filter.svg") top left no-repeat','display':'inline-block','text-indent':'-9999px','width':'16px','height':'16px','margin-left':'3px','cursor':'pointer'})
         .attr('title', '<?php echo yourls_esc_attr__( 'Toggle active/inactive plugins' ); ?>')
         .click(function(){
-            $('#main_table tr.inactive').toggle();
+            window.location.href = <?php echo json_encode( yourls_plugin_list_url( $list_params, array( 'show' => ( $list_params['show'] === 'active' ? 'all' : 'active' ), 'paged' => 1 ) ) ); ?>;
         });
     <?php } ?>
+    (function(){
+        var form = document.getElementById('plugin_goto_page');
+        if (!form) {
+            return;
+        }
+        form.addEventListener('submit', function(event){
+            var input = document.getElementById('plugin_goto_paged');
+            var max = input ? parseInt(input.getAttribute('max'), 10) : 1;
+            var value = input ? parseInt(input.value, 10) : NaN;
+            if (!input || isNaN(value) || value < 1 || value > max) {
+                event.preventDefault();
+                if (input) {
+                    input.focus();
+                }
+                window.alert(<?php echo json_encode( yourls__( 'Enter a valid page number.' ) ); ?>);
+            }
+        });
+    })();
     </script>
 
     <p><?php yourls_e( 'If something goes wrong after you activate a plugin and you cannot use YOURLS or access this page, simply rename or delete its directory, or rename the plugin file to something different than <code>plugin.php</code>.' ); ?></p>
