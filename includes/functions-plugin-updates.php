@@ -45,7 +45,7 @@ function yourls_plugin_updates_cache(): array {
  * @since 1.10.7
  * @param string $file Plugin basename, for example folder/plugin.php
  * @param array  $plugin Plugin header data
- * @return array{installed:string,latest:string,status:string,source:string,checked_at:int}
+ * @return array{installed:string,latest:string,status:string,source:string,package:string,checked_at:int}
  */
 function yourls_plugin_updates_get( string $file, array $plugin ): array {
     $installed = isset( $plugin['Version'] ) ? yourls_plugin_update_normalize_version( (string) $plugin['Version'] ) : '';
@@ -55,6 +55,7 @@ function yourls_plugin_updates_get( string $file, array $plugin ): array {
     $latest = isset( $row['latest'] ) ? (string) $row['latest'] : '';
     $status = isset( $row['status'] ) ? (string) $row['status'] : 'unknown';
     $source = isset( $row['source'] ) ? (string) $row['source'] : '';
+    $package = isset( $row['package'] ) ? (string) $row['package'] : '';
     $checked_at = isset( $row['checked_at'] ) ? (int) $row['checked_at'] : 0;
 
     if ( !in_array( $status, array( 'update_available', 'up_to_date', 'unknown' ), true ) ) {
@@ -70,6 +71,7 @@ function yourls_plugin_updates_get( string $file, array $plugin ): array {
         'latest'     => $latest,
         'status'     => $status,
         'source'     => $source,
+        'package'    => $package,
         'checked_at' => $checked_at,
     );
 }

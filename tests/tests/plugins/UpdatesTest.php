@@ -73,4 +73,37 @@ class UpdatesTest extends PHPUnit\Framework\TestCase {
         $this->assertFalse( yourls_plugin_update_url_is_safe( 'http://127.0.0.1/plugin.json' ) );
         $this->assertFalse( yourls_plugin_update_url_is_safe( 'file:///etc/passwd' ) );
     }
+
+    /**
+     * Detect settings files that must survive a plugin folder replace
+     */
+    public function test_settings_file_detection() {
+        $this->assertTrue( yourls_plugin_update_is_settings_file( 'config.php', array() ) );
+        $this->assertTrue( yourls_plugin_update_is_settings_file( 'includes/settings.php', array() ) );
+        $this->assertTrue( yourls_plugin_update_is_settings_file( 'custom.local.php', array() ) );
+        $this->assertTrue( yourls_plugin_update_is_settings_file( 'keys.json', array( 'keys.json' ) ) );
+        $this->assertFalse( yourls_plugin_update_is_settings_file( 'plugin.php', array() ) );
+    }
+
+    /**
+     * Restore plugin-folder settings after new files are copied
+     */
+    public function test_restore_settings_files_keeps_config() {
+        $root   = sys_get_temp_dir() . '/yourls-preserve-' . bin2hex( random_bytes( 3 ) );
+        $backup = $root . '/backup';
+        $live   = $root . '/live';
+        mkdir( $backup, 0755, true );
+        mkdir( $live, 0755, true );
+        file_put_contents( $backup . '/plugin.php', "<?php\n/* Plugin Name: Demo */\n" );
+        file_put_contents( $backup . '/config.php', "<?php\nreturn 'keep-me';\n" );
+        file_put_contents( $live . '/plugin.php', "<?php\n/* Plugin Name: Demo new */\n" );
+        file_put_contents( $live . '/config.php', "<?php\nreturn 'package-default';\n" );
+
+        $restored = yourls_plugin_update_restore_settings_files( $backup, $live, array() );
+        $this->assertGreaterThan( 0, $restored );
+        $this->assertSame( "<?php\nreturn 'keep-me';\n", file_get_contents( $live . '/config.php' ) );
+        $this->assertSame( "<?php\n/* Plugin Name: Demo new */\n", file_get_contents( $live . '/plugin.php' ) );
+
+        yourls_plugin_update_rmdir( $root );
+    }
 }

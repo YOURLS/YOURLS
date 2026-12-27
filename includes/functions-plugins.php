@@ -518,6 +518,8 @@ function yourls_is_active_plugin( $plugin ) {
  *      Author: <author name>
  *      Author URI: <author home page>
  *      Update URI: <optional GitHub repo, JSON version document, or plugin.php URL>
+ *      Update Package: <optional zip URL used only after a confirmed update>
+ *      Update Preserve: <optional comma-separated settings files to keep>
  *      * /
  *
  * Or in the form of a phpdoc block
@@ -529,6 +531,8 @@ function yourls_is_active_plugin( $plugin ) {
  *       * Author: <author name>
  *       * Author URI: <author home page>
  *       * Update URI: <optional GitHub repo, JSON version document, or plugin.php URL>
+ *       * Update Package: <optional zip URL used only after a confirmed update>
+ *       * Update Preserve: <optional comma-separated settings files to keep>
  *       * /
  *
  * @since 1.5
