@@ -339,6 +339,9 @@ tr:hover.plugin td.plugin_desc small{ visibility:visible;}
 #plugin_pagination_wrap #pagination { float: none; width: auto; text-align: left; margin: 8px 0; }
 #plugin_goto_page { margin: 8px 0 0; }
 #plugin_goto_page input[type="number"] { width: 4em; margin: 0 6px; }
+#plugin_list_per_page { margin: 8px 0; }
+#plugin_list_per_page label { margin-right: 4px; }
+#plugin_list_per_page select { margin-right: 8px; }
 .navigation .nav_prev a, .navigation .nav_next a { padding: 2px 6px; }
 #plugin_pagination_wrap .navigation .nav_prev:before,
 #plugin_pagination_wrap .navigation .nav_next:after { content: none; }

@@ -47,7 +47,18 @@ class PluginListTest extends PHPUnit\Framework\TestCase {
         $this->assertSame( 'cache', $args['search'] );
         $this->assertSame( 'active', $args['show'] );
         $this->assertSame( 2, $args['paged'] );
-        $this->assertArrayNotHasKey( 'perpage', $args );
+        $this->assertSame( 20, $args['perpage'] );
+    }
+
+    /**
+     * Per-page values are limited to the chooser sizes
+     */
+    public function test_normalize_per_page() {
+        $this->assertSame( array( 10, 20, 50, 100 ), yourls_plugin_list_allowed_per_pages() );
+        $this->assertSame( 10, yourls_plugin_list_normalize_per_page( 10 ) );
+        $this->assertSame( 100, yourls_plugin_list_normalize_per_page( 100 ) );
+        $this->assertSame( 20, yourls_plugin_list_normalize_per_page( 15 ) );
+        $this->assertSame( 20, yourls_plugin_list_normalize_per_page( 'x' ) );
     }
 
     /**

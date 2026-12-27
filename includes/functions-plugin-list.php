@@ -8,6 +8,8 @@
  * @since 1.10.7
  */
 
+require_once __DIR__ . '/functions-plugin-list-perpage.php';
+
 /**
  * Default number of plugins shown on one Manage Plugins page.
  *
@@ -74,15 +76,15 @@ function yourls_plugin_list_params(): array {
         $show = 'all';
     }
 
-    $perpage_raw = yourls_plugin_list_request_value( 'perpage', '' );
-    $perpage     = yourls_plugin_list_default_per_page();
-    if ( $perpage_raw !== '' && preg_match( '/^[0-9]+$/', (string) $perpage_raw ) ) {
-        $perpage = (int) $perpage_raw;
-        if ( $perpage < 1 ) {
+    $stored_perpage = function_exists( 'yourls_get_option' ) ? yourls_get_option( 'yourls_plugin_list_perpage', 0 ) : 0;
+    $perpage        = yourls_plugin_list_normalize_per_page( $stored_perpage ? $stored_perpage : yourls_plugin_list_default_per_page() );
+    $perpage_raw    = yourls_plugin_list_request_value( 'perpage', '' );
+    if ( $perpage_raw !== '' ) {
+        if ( preg_match( '/^[0-9]+$/', (string) $perpage_raw ) && in_array( (int) $perpage_raw, yourls_plugin_list_allowed_per_pages(), true ) ) {
+            $perpage = (int) $perpage_raw;
+            yourls_plugin_list_remember_per_page( $perpage );
+        } else {
             $perpage = yourls_plugin_list_default_per_page();
-        }
-        if ( $perpage > 100 ) {
-            $perpage = 100;
         }
     }
 
@@ -123,8 +125,8 @@ function yourls_plugin_list_query_args( array $params, array $extra = array() ):
     if ( !empty( $params['show'] ) && $params['show'] !== 'all' ) {
         $args['show'] = $params['show'];
     }
-    if ( !empty( $params['perpage'] ) && (int) $params['perpage'] !== yourls_plugin_list_default_per_page() ) {
-        $args['perpage'] = (int) $params['perpage'];
+    if ( !empty( $params['perpage'] ) ) {
+        $args['perpage'] = yourls_plugin_list_normalize_per_page( $params['perpage'] );
     }
     if ( !empty( $params['paged'] ) && (int) $params['paged'] > 1 ) {
         $args['paged'] = (int) $params['paged'];
@@ -259,10 +261,7 @@ function yourls_plugin_list_counts( array $plugins ): array {
  */
 function yourls_plugin_list_paginate( array $plugins, array $params ): array {
     $total       = count( $plugins );
-    $perpage     = isset( $params['perpage'] ) ? (int) $params['perpage'] : yourls_plugin_list_default_per_page();
-    if ( $perpage < 1 ) {
-        $perpage = yourls_plugin_list_default_per_page();
-    }
+    $perpage     = isset( $params['perpage'] ) ? yourls_plugin_list_normalize_per_page( $params['perpage'] ) : yourls_plugin_list_default_per_page();
     $total_pages = $total > 0 ? (int) ceil( $total / $perpage ) : 1;
     $paged       = isset( $params['paged'] ) ? (int) $params['paged'] : 1;
     if ( $paged < 1 ) {
@@ -315,9 +314,12 @@ function yourls_plugin_list_filters_html( array $params, array $counts ): void {
             <option value="active"<?php echo $params['show'] === 'active' ? ' selected="selected"' : ''; ?>><?php echo yourls_esc_html( sprintf( yourls__( 'Active (%s)' ), (int) $counts['active'] ) ); ?></option>
             <option value="inactive"<?php echo $params['show'] === 'inactive' ? ' selected="selected"' : ''; ?>><?php echo yourls_esc_html( sprintf( yourls__( 'Inactive (%s)' ), (int) $counts['inactive'] ) ); ?></option>
         </select>
-        <?php if ( (int) $params['perpage'] !== yourls_plugin_list_default_per_page() ) : ?>
-        <input type="hidden" name="perpage" value="<?php echo (int) $params['perpage']; ?>" />
-        <?php endif; ?>
+        <label for="plugin_list_perpage"><?php yourls_e( 'Rows per page' ); ?></label>
+        <select name="perpage" id="plugin_list_perpage">
+            <?php foreach ( yourls_plugin_list_allowed_per_pages() as $size ) : ?>
+            <option value="<?php echo (int) $size; ?>"<?php echo ( (int) $params['perpage'] === (int) $size ) ? ' selected="selected"' : ''; ?>><?php echo (int) $size; ?></option>
+            <?php endforeach; ?>
+        </select>
         <input type="hidden" name="paged" value="1" />
         <input type="submit" class="button" value="<?php echo yourls_esc_attr__( 'Filter' ); ?>" />
     </form>
@@ -357,6 +359,7 @@ function yourls_plugin_list_pagination_html( array $params, int $total_pages, in
             }
             ?>
         </p>
+        <?php yourls_plugin_list_per_page_html( $params ); ?>
         <?php if ( $total_pages > 1 ) : ?>
         <div id="pagination">
             <span class="navigation">
@@ -397,9 +400,7 @@ function yourls_plugin_list_pagination_html( array $params, int $total_pages, in
             if ( $params['show'] !== 'all' ) {
                 echo '<input type="hidden" name="show" value="' . yourls_esc_attr( $params['show'] ) . '" />';
             }
-            if ( (int) $params['perpage'] !== yourls_plugin_list_default_per_page() ) {
-                echo '<input type="hidden" name="perpage" value="' . (int) $params['perpage'] . '" />';
-            }
+            echo '<input type="hidden" name="perpage" value="' . (int) yourls_plugin_list_normalize_per_page( $params['perpage'] ) . '" />';
             ?>
             <label for="plugin_goto_paged"><?php yourls_e( 'Go to page' ); ?></label>
             <input type="number" name="paged" id="plugin_goto_paged" min="1" max="<?php echo (int) $total_pages; ?>" value="<?php echo (int) $paged; ?>" required="required" />
