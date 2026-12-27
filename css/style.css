@@ -330,6 +330,14 @@ a.bookmarklet:hover {
 tr.plugin.active a{ font-weight:bolder;}
 body.desktop tr.plugin td.plugin_desc small{ visibility:hidden;}
 tr:hover.plugin td.plugin_desc small{ visibility:visible;}
+#plugin_updates_bar { margin: 10px 0 16px; }
+#plugin_updates_bar form { display: inline-block; margin-right: 8px; }
+#plugin_updates_bar .plugin_updates_meta { margin: 8px 0; }
+#plugin_updates_bar .plugin_updates_filters { margin: 8px 0; }
+td.plugin_update_update_available, .plugin_update_available { color: #a15c00; font-weight: bold; }
+td.plugin_update_up_to_date { color: #2d6a2d; }
+td.plugin_update_unknown { color: #777; }
+tr.plugin[hidden] { display: none; }
 
 #delete-confirm-dialog {
     background-color: #ffffff;

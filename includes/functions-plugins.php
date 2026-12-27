@@ -517,6 +517,7 @@ function yourls_is_active_plugin( $plugin ) {
  *      Version: <plugin version number>
  *      Author: <author name>
  *      Author URI: <author home page>
+ *      Update URI: <optional GitHub repo, JSON version document, or plugin.php URL>
  *      * /
  *
  * Or in the form of a phpdoc block
@@ -527,6 +528,7 @@ function yourls_is_active_plugin( $plugin ) {
  *       * Version: <plugin version number>
  *       * Author: <author name>
  *       * Author URI: <author home page>
+ *       * Update URI: <optional GitHub repo, JSON version document, or plugin.php URL>
  *       * /
  *
  * @since 1.5
